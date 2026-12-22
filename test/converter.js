@@ -225,6 +225,42 @@ test('process attributes within array - variation --> Float', async function (te
   await testConversion(test, optionalTypes, 'OptionalSchema', expectedType);
 });
 
+test('attribute names with forbidden characters', async function (test) {
+  const schema = {
+    id: 'SampleContent',
+    type: 'object',
+    properties: {
+      content: {
+        type: 'object',
+        properties: {
+          'content-categories': { type: 'string' },
+          '2nd-field': { type: 'integer' }
+        },
+        required: ['content-categories', '2nd-field']
+      }
+    }
+  };
+
+  const expectedType = `
+  type SampleContent {
+    content: SampleContentContent
+  }
+  type SampleContentContent {
+    content_categories: String!
+    _2nd_field: Int!
+  }
+  input SampleContent${INPUT_SUFFIX} {
+    content: SampleContentContent${INPUT_SUFFIX}
+  }
+  input SampleContentContent${INPUT_SUFFIX} {
+    content_categories: String!
+    _2nd_field: Int!
+  }
+  `;
+
+  await testConversion(test, schema, 'SampleContent', expectedType);
+});
+
 test('array attributes', async function (test) {
   const simpleType = {
     id: 'Array',

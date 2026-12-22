@@ -5,6 +5,7 @@ const {
 const isEmpty = require('lodash/isEmpty');
 const keyBy = require('lodash/keyBy');
 const mapValues = require('lodash/mapValues');
+const mapKeys = require('lodash/mapKeys');
 const map = require('lodash/map');
 const omitBy = require('lodash/omitBy');
 const includes = require('lodash/includes');
@@ -82,6 +83,12 @@ function toSafeEnumKey (value) {
   }
 }
 
+function toSafeFieldName (fieldName) {
+  return fieldName
+    .replace(/[^_a-zA-Z0-9]/g, '_')
+    .replace(/^([0-9])/, '_$1');
+}
+
 function buildEnumType (context, attributeName, enumValues) {
   const enumName = uppercamelcase(attributeName);
   const graphqlToJsonMap = keyBy(enumValues, toSafeEnumKey);
@@ -109,12 +116,14 @@ function getObjectFields (context, schema, typeName, buildingInputType) {
     };
   }
   return omitBy(
-    mapValues(schema.properties, function (attributeDefinition, attributeName) {
+    mapKeys(mapValues(schema.properties, function (attributeDefinition, attributeName) {
       const qualifiedAttributeName = `${typeName}.${attributeName}`;
       const type = mapType(context, attributeDefinition, qualifiedAttributeName, buildingInputType);
 
       const modifiedType = includes(schema.required, attributeName) ? GraphQLNonNull(type) : type;
       return { type: modifiedType, description: attributeDefinition.description };
+    }), function (value, attributeName) {
+      return toSafeFieldName(attributeName);
     }),
     { type: DROP_ATTRIBUTE_MARKER }
   );
